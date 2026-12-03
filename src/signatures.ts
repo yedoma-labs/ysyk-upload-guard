@@ -6,6 +6,13 @@ export const SUPPORTED_MIME_TYPES = [
 	"image/webp",
 	"application/pdf",
 	"application/zip",
+	"application/vnd.rar",
+	"application/x-7z-compressed",
+	"application/gzip",
+	"application/x-bzip2",
+	"application/x-xz",
+	"application/x-tar",
+	"image/tiff",
 ] as const;
 
 export type MimeKey = (typeof SUPPORTED_MIME_TYPES)[number];
@@ -33,6 +40,7 @@ function ascii(text: string): number[] {
 /**
  * Signature table. Order does not matter because no two entries can match the same file:
  * the entries are disjoint by their leading bytes, and WebP requires both RIFF and WEBP.
+ * TAR is the only entry that matches at offset 257, so it cannot collide with the others.
  *
  * Office formats (docx, xlsx, pptx, ...) are ZIP containers and are reported as
  * `application/zip`. They are not told apart from plain ZIP archives.
@@ -75,6 +83,55 @@ export const SIGNATURES: readonly Signature[] = [
 		mimeType: "application/zip",
 		extension: "zip",
 		parts: [{ offset: 0, bytes: [0x50, 0x4b, 0x03, 0x04] }],
+	},
+	{
+		// RAR 5.0 and later: "Rar!" 1A 07 01 00
+		mimeType: "application/vnd.rar",
+		extension: "rar",
+		parts: [{ offset: 0, bytes: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00] }],
+	},
+	{
+		// RAR 1.5 to 4.x: "Rar!" 1A 07 00
+		mimeType: "application/vnd.rar",
+		extension: "rar",
+		parts: [{ offset: 0, bytes: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00] }],
+	},
+	{
+		mimeType: "application/x-7z-compressed",
+		extension: "7z",
+		parts: [{ offset: 0, bytes: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c] }],
+	},
+	{
+		// The third byte is the compression method; 08 (deflate) is the only one in use.
+		mimeType: "application/gzip",
+		extension: "gz",
+		parts: [{ offset: 0, bytes: [0x1f, 0x8b, 0x08] }],
+	},
+	{
+		mimeType: "application/x-bzip2",
+		extension: "bz2",
+		parts: [{ offset: 0, bytes: ascii("BZh") }],
+	},
+	{
+		mimeType: "application/x-xz",
+		extension: "xz",
+		parts: [{ offset: 0, bytes: [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00] }],
+	},
+	{
+		// POSIX/GNU tar: "ustar" at offset 257. Old V7 tar has no magic and is not detected.
+		mimeType: "application/x-tar",
+		extension: "tar",
+		parts: [{ offset: 257, bytes: ascii("ustar") }],
+	},
+	{
+		mimeType: "image/tiff",
+		extension: "tiff",
+		parts: [{ offset: 0, bytes: [0x49, 0x49, 0x2a, 0x00] }],
+	},
+	{
+		mimeType: "image/tiff",
+		extension: "tiff",
+		parts: [{ offset: 0, bytes: [0x4d, 0x4d, 0x00, 0x2a] }],
 	},
 ];
 
