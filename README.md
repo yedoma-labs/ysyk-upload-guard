@@ -28,7 +28,7 @@ type and name only as hints.
 
 ## Features
 
-- Detects PNG, JPEG, GIF, WebP, PDF and ZIP from their signatures
+- Detects PNG, JPEG, GIF, WebP, TIFF, PDF, ZIP, RAR (4 and 5), 7z, gzip, bzip2, xz and tar from their signatures
 - Allowlist of accepted types, with fail-closed behavior for an empty list
 - Size limit (default 5 MiB), checked before any content is inspected
 - Client MIME type is compared, flagged as `declaredMismatch`, and never trusted
@@ -102,7 +102,14 @@ one, the successful result has `declaredMismatch: true`.
 | `image/gif` | `gif` | `GIF87a` or `GIF89a` at offset 0 |
 | `image/webp` | `webp` | `RIFF` at offset 0 and `WEBP` at offset 8 |
 | `application/pdf` | `pdf` | `%PDF-` at offset 0 |
+| `image/tiff` | `tiff` | `49 49 2A 00` or `4D 4D 00 2A` at offset 0 |
 | `application/zip` | `zip` | `50 4B 03 04` at offset 0 |
+| `application/vnd.rar` | `rar` | `Rar!` `1A 07 01 00` (RAR 5) or `Rar!` `1A 07 00` (RAR 1.5 to 4) at offset 0 |
+| `application/x-7z-compressed` | `7z` | `37 7A BC AF 27 1C` at offset 0 |
+| `application/gzip` | `gz` | `1F 8B 08` at offset 0 |
+| `application/x-bzip2` | `bz2` | `BZh` at offset 0 |
+| `application/x-xz` | `xz` | `FD 37 7A 58 5A 00` at offset 0 |
+| `application/x-tar` | `tar` | `ustar` at offset 257 (old V7 tar has no marker and is not detected) |
 
 Office documents (docx, xlsx, pptx) are ZIP containers. They are reported as `application/zip`
 and cannot be told apart from plain archives. Use `allow` to decide whether ZIP-based files are
